@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "web-incident-detector"
+version = "1.0.0"
+description = "Find web incidents in Nginx/Apache access logs and link them to the GTM publish or release that caused them"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["pandas>=2.0", "numpy>=1.24", "pyyaml>=6", "flask>=3.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "playwright>=1.40"]
+
+[project.scripts]
+webincident = "webincident.cli:main"
+webincident-app = "webincident.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+webincident = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 132
+target-version = "py311"
+extend-exclude = [".check"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501"]
+"src/webincident/mockdata.py" = ["E501"]

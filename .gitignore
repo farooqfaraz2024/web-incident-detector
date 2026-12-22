@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.check/
+node_modules/
+private/
+data/access.log.gz
+*.log.gz
+.DS_Store

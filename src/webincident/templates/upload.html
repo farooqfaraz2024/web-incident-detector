@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>web-incident-detector · scan access logs</title>
+<style>
+  :root { --ink: #1f2328; --muted: #656d76; --line: #d8dee4; --bg: #f6f8fa; --card: #fff;
+          --accent: #0969da; --accent-bg: #ddf4ff; --fail: #cf222e; --fail-bg: #ffebe9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 680px; margin: 0 auto; padding: 48px 20px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 24px; }
+  section { margin-bottom: 24px; }
+  .step { display: block; font-weight: 600; margin: 0 0 8px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 10px; }
+  .hint code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 130px;
+          border: 2px dashed var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; text-align: center; padding: 16px; }
+  .drop.small { min-height: 70px; }
+  .drop.over { border-color: var(--accent); background: var(--accent-bg); }
+  .drop .big { font-weight: 600; }
+  .drop .small-text { font-size: 13px; color: var(--muted); }
+  .drop input { display: none; }
+  .chosen { margin-top: 8px; color: var(--accent); font-weight: 600; font-size: 13px; }
+  select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .actions { display: flex; gap: 10px; }
+  .primary { flex: 1; font: inherit; font-weight: 600; padding: 12px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .secondary { font: inherit; font-weight: 600; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .alert { background: var(--fail-bg); color: var(--fail); border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; }
+  .privacy { color: var(--muted); font-size: 13px; margin-top: 18px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>web-incident-detector</h1>
+  <p class="sub">Upload Nginx or Apache access logs. It finds pages that broke and the GTM publish or release that caused it.</p>
+
+  {% if error %}<div class="alert">✗ {{ error }}</div>{% endif %}
+
+  <form class="card" action="/scan" method="post" enctype="multipart/form-data" id="form">
+    <section>
+      <label class="step">1. Access logs</label>
+      <p class="hint">One or more files, plain or <code>.gz</code>. Include at least a day before the problem: normal behaviour is learned from the previous 24 hours.</p>
+      <label class="drop" id="log-drop">
+        <span class="big">Drop log files here</span>
+        <span class="small-text">or click to choose · .log, .gz, .txt</span>
+        <input type="file" name="logs" id="logs" multiple accept=".log,.gz,.txt">
+      </label>
+      <div class="chosen" id="logs-chosen"></div>
+    </section>
+
+    <section>
+      <label class="step">2. Changes <span style="font-weight:400;color:var(--muted)">(optional)</span></label>
+      <p class="hint">GTM publishes and website releases, so a cause can be named. JSON, or CSV with columns
+        <code>time,type,id,title,author</code> where type is <code>gtm</code> or <code>release</code>.</p>
+      <label class="drop small" id="changes-drop">
+        <span class="big">Drop the changes file here</span>
+        <span class="small-text">.json or .csv</span>
+        <input type="file" name="changes" id="changes" accept=".json,.csv">
+      </label>
+      <div class="chosen" id="changes-chosen"></div>
+    </section>
+
+    <section>
+      <label class="step">3. Settings</label>
+      <p class="hint">The pages to watch and the calls each page makes are in <code>config.yaml</code>. Upload your own for a different site.</p>
+      <div class="row">
+        <div>
+          <select name="log_format">
+            <option value="">Format: {{ default_format }} (config)</option>
+            <option value="combined">combined (Nginx/Apache default)</option>
+            <option value="combined_rt">combined + request time</option>
+          </select>
+        </div>
+        <label class="drop small" id="config-drop" style="min-height:42px;padding:8px">
+          <span class="small-text" id="config-label">Use config.yaml · or drop your own</span>
+          <input type="file" name="config" id="config" accept=".yaml,.yml">
+        </label>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="submit" class="primary" id="go">Find incidents</button>
+      <button type="submit" class="secondary" name="demo" value="1" id="demo" formnovalidate>Run on demo week</button>
+    </div>
+    <p class="privacy">Runs on this computer only. Uploaded files go to a temporary folder that is deleted as soon as the report is made.
+      The demo week is mock data for a fictional website.</p>
+  </form>
+</main>
+<script>
+  function wire(dropId, inputId, chosenId, multi) {
+    const drop = document.getElementById(dropId), input = document.getElementById(inputId), chosen = document.getElementById(chosenId);
+    const show = () => {
+      const names = [...input.files].map((f) => f.name);
+      if (chosen.id === "config-label") chosen.textContent = names.length ? "✓ " + names[0] : "Use config.yaml · or drop your own";
+      else chosen.textContent = names.length ? "✓ " + names.join(", ") : "";
+    };
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => {
+      if (!e.dataTransfer.files.length) return;
+      const dt = new DataTransfer();
+      [...e.dataTransfer.files].slice(0, multi ? 50 : 1).forEach((f) => dt.items.add(f));
+      input.files = dt.files; show();
+    });
+  }
+  wire("log-drop", "logs", "logs-chosen", true);
+  wire("changes-drop", "changes", "changes-chosen", false);
+  wire("config-drop", "config", "config-label", false);
+
+  document.getElementById("form").addEventListener("submit", (e) => {
+    const demo = e.submitter && e.submitter.id === "demo";
+    if (!demo && !document.getElementById("logs").files.length) {
+      e.preventDefault(); document.getElementById("logs-chosen").textContent = "Choose at least one log file"; return;
+    }
+    const btn = e.submitter || document.getElementById("go");
+    setTimeout(() => {
+      document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      btn.textContent = demo ? "Scanning the demo week (about a minute)…" : "Reading the logs…";
+    }, 0);
+  });
+</script>
+</body>
+</html>

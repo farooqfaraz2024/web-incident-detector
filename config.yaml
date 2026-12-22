@@ -1,0 +1,38 @@
+# Settings for the web incident detector. Change these, not the code.
+
+site: https://www.example-telecom.com
+timezone_offset: "+0400"          # offset written in the log timestamps
+
+# Log format: "combined" (Nginx/Apache default) or "combined_rt" (combined + $request_time)
+log_format: combined_rt
+
+# Path of the JavaScript error beacon (see beacon/). Its hits are read from the access log.
+beacon_path: /collect/js-error
+
+# Pages to watch, and the calls each page makes once it has loaded in the browser.
+# If the page is broken in the browser, these calls stop even though the page itself returns 200.
+pages:
+  /:          [/api/home/offers]
+  /recharge:  [/api/recharge/plans]
+  /bill-pay:  [/api/bill/summary]
+  /shop:      [/api/catalog]
+  /addons:    [/api/addons]
+  /login:     [/api/auth/otp]
+
+# Detection rules
+detection:
+  min_page_views: 15            # per minute; quieter minutes are not judged
+  continuation_drop: 0.5        # flag when the follow-on rate falls below half its normal level
+  js_error_factor: 8            # flag when JS errors per page view reach 8x normal...
+  js_error_min_rate: 0.05       # ...and at least 5% of page views
+  server_error_factor: 8        # same for 5xx responses
+  server_error_min_rate: 0.05
+  confirm_minutes: 3            # consecutive flagged minutes before an incident is raised
+  merge_gap_minutes: 3
+  change_window_minutes: 60     # look for changes up to 60 minutes before an incident
+
+# For the impact estimate on the recharge page
+impact:
+  page: /recharge
+  checkout_rate: 0.12           # share of page loads that end in a recharge
+  average_value: 35             # AED per recharge

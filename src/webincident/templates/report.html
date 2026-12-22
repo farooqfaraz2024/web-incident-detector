@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Incident Report</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f3ef;--surface:#fcfcfb;--raised:#fff;--ink:#0b0b0b;--ink2:#52514e;--ink3:#7c7b75;--line:#e1e0d9;--chip:#efeee9;--code:#f3f2ee;
+  --good:#0ca30c;--good-ink:#006300;--warning:#fab219;--serious:#ec835a;--critical:#d03b3b;
+  --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s7:#6250d6;--s8:#e34948;
+  --hero1:#1b1424;--hero2:#4a1f2e;--accent:#2a78d6;
+}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){
+  color-scheme:dark;--bg:#121211;--surface:#1a1a19;--raised:#20201e;--ink:#f0efec;--ink2:#c3c2b7;--ink3:#8e8d86;--line:#2c2c2a;--chip:#2a2a27;--code:#20201e;
+  --good-ink:#3fbf5a;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s7:#9085e9;--s8:#e66767;--hero1:#120c18;--hero2:#33141f;--accent:#3987e5;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#121211;--surface:#1a1a19;--raised:#20201e;--ink:#f0efec;--ink2:#c3c2b7;--ink3:#8e8d86;--line:#2c2c2a;--chip:#2a2a27;--code:#20201e;
+  --good-ink:#3fbf5a;--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s7:#9085e9;--s8:#e66767;--hero1:#120c18;--hero2:#33141f;--accent:#3987e5;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff;padding:26px 0 30px}
+.hero .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hero h1{margin:6px 0 4px;font-size:clamp(24px,3.2vw,34px);letter-spacing:-.02em;line-height:1.12;text-wrap:balance;max-width:900px}
+.hero p{margin:0;opacity:.82;max-width:820px}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:2px 10px;font-size:12px;margin-top:12px}
+.btn{font:inherit;font-size:13px;border-radius:8px;padding:6px 11px;cursor:pointer;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);color:#fff}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:16px}
+.stats div{font-size:13px;opacity:.85}.stats b{display:block;font-size:22px;opacity:1}
+main{padding:8px 0 56px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+.card h2{margin:0;font-size:18px;letter-spacing:-.01em}
+.lead{margin:3px 0 12px;color:var(--ink2);font-size:14px;max-width:900px}
+.inc{border-left:5px solid var(--critical)}
+.inc.server{border-left-color:var(--serious)}
+.inc-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.inc-head h2{font-size:20px}
+.when{color:var(--ink2);font-size:14px}
+.verdict{margin:12px 0;padding:12px 14px;border-radius:10px;background:var(--code);font-size:15px}
+.verdict b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin-bottom:2px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);font-weight:600}
+.kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px;color:var(--ink2)}
+ul.ev{margin:6px 0 0;padding-left:18px}ul.ev li{margin:4px 0}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;white-space:nowrap}
+.st i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font-size:10px;color:#fff}
+.st.good i{background:var(--good)}.st.critical i{background:var(--critical)}.st.serious i{background:var(--serious)}.st.warning i{background:var(--warning);color:#111}
+.chart{width:100%;height:520px}.chart.sm{height:360px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;font-size:13.5px;vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right}td.nw{white-space:nowrap}
+td code{background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.pill{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--chip);color:var(--ink2);margin:1px 2px 1px 0}
+.muted{color:var(--ink3)}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+details summary{cursor:pointer;color:var(--ink2);font-size:13px;margin-top:8px}
+footer{color:var(--ink3);font-size:12px;padding:6px 0 40px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap">
+  <div class="top"><span class="badge" id="badge" style="margin-top:0">Mock data · fictional website</span><button class="btn" id="theme" type="button">◐ Theme</button></div>
+  <h1 id="headline">Web incident report</h1>
+  <p id="sub"></p>
+  <div class="stats" id="stats"></div>
+</div></div>
+<div class="wrap"><main>
+  <div id="incidents"></div>
+  <section class="card">
+    <h2>The week at a glance</h2>
+    <p class="lead">Share of page loads followed by the page's own API calls, per page (30-minute steps). A healthy page sits near the top. Shaded: incidents. Dotted lines: GTM publishes and website releases.</p>
+    <div id="c-week" class="chart sm"></div>
+  </section>
+  <section class="g2">
+    <div class="card"><h2>Changes</h2><p class="lead">Every GTM publish and website release in the period, and what followed it.</p><div class="tbl"><table id="t-changes"></table></div></div>
+    <div class="card"><h2>JavaScript errors</h2><p class="lead">Most frequent errors reported by the beacon. Background noise (extensions, third-party scripts) is normal; a new error that appears all at once is not.</p><div class="tbl"><table id="t-errors"></table></div></div>
+  </section>
+  <section class="card">
+    <h2>How detection works</h2>
+    <ul class="ev">
+      <li><b>Follow-on calls.</b> Every page makes its own API calls once it has loaded in the browser (for example <code>/recharge</code> → <code>/api/recharge/plans</code>). When a tag breaks the page, the server still answers 200, but those calls stop. This is the signal that server status codes miss.</li>
+      <li><b>JavaScript errors.</b> A small beacon in the page head reports browser errors to the same access log, with the live GTM container version.</li>
+      <li><b>Server errors.</b> 5xx responses on each page and its APIs.</li>
+      <li><b>Normal</b> is the level over the previous 24 hours. A signal must hold for <span id="confirm"></span> minutes before an incident is raised.</li>
+      <li><b>Root cause.</b> Changes in the hour before the incident are ranked by timing, by whether the new errors come from GTM, and by whether the error beacons carry the version just published.</li>
+    </ul>
+  </section>
+</main>
+<footer id="foot"></footer></div>
+
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+{
+"use strict";
+const D = JSON.parse(document.getElementById('payload').textContent);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const n0 = v => Math.round(v).toLocaleString();
+const T = s => new Date(s.replace(' ', 'T'));
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtT = s => { const d = T(s); return `${DAY[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const hm = s => s.slice(11, 16);
+const dur = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+const ICON = { good: '✓', critical: '✕', serious: '▲', warning: '!' };
+const chip = (st, t) => `<span class="st ${st}"><i aria-hidden="true">${ICON[st]}</i>${esc(t)}</span>`;
+const PAGE_COL = () => { const s = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s7'].map(css); const o = {}; D.pages.forEach((p, i) => o[p] = s[i % s.length]); return o; };
+const SIG = { continuation: 'follow-on calls dropped', js: 'JavaScript errors surged', server: 'server errors' };
+
+const inc = D.incidents;
+document.getElementById('headline').textContent = inc.length
+  ? `${inc.length} incident${inc.length > 1 ? 's' : ''} found, each with its likely cause`
+  : 'No incidents found';
+document.getElementById('sub').textContent = `${D.site} · ${fmtT(D.period[0])} – ${fmtT(D.period[1])} · ${n0(D.lines)} log lines read`;
+const firstGtm = inc.find(i => i.category === 'gtm');
+document.getElementById('stats').innerHTML = [
+  [n0(D.lines), 'log lines'], [D.pages.length, 'pages watched'], [D.changes.length, 'changes checked'],
+  [inc.length, 'incidents'], firstGtm ? [`${firstGtm.impact.detected_after_min} min`, 'to detect the GTM incident'] : null,
+].filter(Boolean).map(([v, l]) => `<div><b>${esc(v)}</b>${l}</div>`).join('');
+if (D.source) document.getElementById('badge').textContent = D.source;
+document.getElementById('confirm').textContent = D.detection.confirm_minutes;
+
+function L(extra) {
+  const line = css('--line'), ink2 = css('--ink2');
+  return Object.assign({ paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', margin: { l: 56, r: 12, t: 30, b: 34 },
+    font: { family: 'Inter,system-ui,sans-serif', size: 12, color: ink2 }, hovermode: 'x unified',
+    hoverlabel: { bgcolor: css('--raised'), bordercolor: line, font: { color: css('--ink') } }, legend: { orientation: 'h', y: 1.08, x: 0 } }, extra);
+}
+const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d'] };
+
+function changeMarkers(t0, t1, yref) {
+  const shapes = [], ann = [];
+  for (const c of D.changes) {
+    if (c.time < t0 || c.time > t1) continue;
+    const col = c.status === 'caused' ? css('--critical') : c.status === 'recovered' ? css('--good') : css('--ink3');
+    shapes.push({ type: 'line', x0: c.time, x1: c.time, yref: 'paper', y0: 0, y1: 1, line: { color: col, width: 1.5, dash: 'dot' } });
+    ann.push({ x: c.time, yref: 'paper', y: 1.0, yanchor: 'bottom', text: (c.type === 'gtm' ? 'GTM v' : '') + c.id, showarrow: false, font: { size: 11, color: col } });
+  }
+  return { shapes, ann };
+}
+
+function renderIncidents() {
+  const box = document.getElementById('incidents');
+  box.innerHTML = inc.map((x, k) => {
+    const im = x.impact, conf = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' }[x.confidence];
+    const kp = [
+      ['Detected after', `${im.detected_after_min} min`, `signal held ${D.detection.confirm_minutes} min`],
+      ['Duration', dur(im.duration_min), x.recovery ? `ended after ${esc(x.recovery.label)}` : 'until it stopped'],
+      ['Page views affected', n0(im.page_views_affected), x.pages.join(', ')],
+      im.broken_page_loads ? ['Broken page loads', n0(im.broken_page_loads), 'loads that did not work'] : ['Server errors', n0(im.server_errors), '5xx responses'],
+      im.lost_recharges != null ? ['Lost recharges (est.)', n0(im.lost_recharges), `≈ AED ${n0(im.lost_value)}`] : ['Signals', x.signals.length, x.signals.map(s => SIG[s]).join(', ')],
+    ];
+    const sus = x.suspects.length ? `<details><summary>Changes checked (${x.suspects.length})</summary><div class="tbl"><table><tr><th>Change</th><th>Time</th><th class="r">Score</th><th>Why</th></tr>${
+      x.suspects.map(s => `<tr><td>${esc(s.change)}</td><td class="nw">${fmtT(s.time)}</td><td class="r">${s.score.toFixed(2)}</td><td>${s.why.map(esc).join('; ')}</td></tr>`).join('')}</table></div></details>` : '';
+    const errs = x.top_errors.length ? `<details><summary>Top errors during the incident</summary><div class="tbl"><table><tr><th>Message</th><th>Source</th><th class="r">Count</th></tr>${
+      x.top_errors.map(e => `<tr><td><code>${esc(e.message)}</code></td><td><code>${esc(e.source || '(inline)')}</code></td><td class="r">${n0(e.count)}</td></tr>`).join('')}</table></div></details>` : '';
+    return `<section class="card inc ${x.category === 'server' ? 'server' : ''}">
+      <div class="inc-head"><h2>Incident ${k + 1}: ${x.pages.map(esc).join(', ')} ${x.category === 'server' ? 'failing' : 'broken'}</h2>
+        <span class="when">${fmtT(x.start)} – ${hm(x.end)} · ${chip(x.category === 'server' ? 'serious' : 'critical', x.signals.map(s => SIG[s]).join(' · '))}</span></div>
+      <div class="verdict"><b>Likely cause · ${conf}</b>${esc(x.verdict)}</div>
+      <div class="kpis">${kp.map(([l, v, n]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="n">${n}</div></div>`).join('')}</div>
+      <ul class="ev">${x.evidence.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+      <div id="c-inc-${k}" class="chart"></div>${sus}${errs}</section>`;
+  }).join('');
+  inc.forEach((x, k) => drawIncident(x, k));
+}
+
+function drawIncident(x, k) {
+  const S = x.series, col = PAGE_COL(), tr = [];
+  for (const p of x.pages) {
+    const s = S.pages[p];
+    tr.push({ x: S.time, y: s.page_views, name: `${p} page loads`, type: 'scatter', mode: 'lines', line: { color: col[p], width: 1.5 }, yaxis: 'y', legendgroup: p });
+    tr.push({ x: S.time, y: s.continuation.map((v, i) => v), name: `${p} follow-on rate`, type: 'scatter', mode: 'lines', line: { color: col[p], width: 2.5 }, yaxis: 'y2', legendgroup: p, showlegend: false, hovertemplate: '%{y:.0%}' });
+    tr.push({ x: S.time, y: s.baseline, name: `${p} normal`, type: 'scatter', mode: 'lines', line: { color: css('--ink3'), width: 1, dash: 'dot' }, yaxis: 'y2', legendgroup: p, showlegend: false, hovertemplate: 'normal %{y:.0%}' });
+    tr.push({ x: S.time, y: s.js, name: `${p} JS errors`, type: 'bar', marker: { color: col[p] }, yaxis: 'y3', legendgroup: p, showlegend: false });
+    if (s.server.some(v => v > 0)) tr.push({ x: S.time, y: s.server, name: `${p} 5xx`, type: 'bar', marker: { color: css('--critical') }, yaxis: 'y3', legendgroup: p, showlegend: false });
+  }
+  const m = changeMarkers(S.time[0], S.time[S.time.length - 1]);
+  const band = { type: 'rect', xref: 'x', yref: 'paper', x0: x.start, x1: x.end, y0: 0, y1: 1, fillcolor: css('--critical') + '14', line: { width: 0 }, layer: 'below' };
+  const det = { type: 'line', x0: x.detected_at, x1: x.detected_at, yref: 'paper', y0: 0, y1: 1, line: { color: css('--accent'), width: 2 } };
+  const t = (txt, y) => ({ text: txt, xref: 'paper', yref: 'paper', x: 0, y, xanchor: 'left', yanchor: 'bottom', showarrow: false, font: { size: 12, color: css('--ink2') } });
+  const grid = css('--line');
+  Plotly.react(`c-inc-${k}`, tr, L({
+    barmode: 'stack', bargap: 0.1, showlegend: true,
+    shapes: [band, det, ...m.shapes],
+    annotations: [...m.ann, { x: x.detected_at, yref: 'paper', y: 0.02, text: 'detected', showarrow: false, xanchor: 'left', font: { size: 11, color: css('--accent') } },
+      t('Page loads per minute', 0.94), t('Share of page loads making their API call (dotted: normal)', 0.6), t('JavaScript errors and server errors per minute', 0.27)],
+    xaxis: { type: 'date', gridcolor: grid, anchor: 'y3' },
+    yaxis: { domain: [0.7, 0.94], gridcolor: grid, rangemode: 'tozero' },
+    yaxis2: { domain: [0.37, 0.6], gridcolor: grid, tickformat: '.0%', range: [0, 1.1] },
+    yaxis3: { domain: [0, 0.27], gridcolor: grid, rangemode: 'tozero' },
+    margin: { l: 56, r: 12, t: 78, b: 34 }, legend: { orientation: 'h', y: 1.16, x: 0 },
+  }), CFG);
+}
+
+function drawWeek() {
+  const W = D.week, col = PAGE_COL();
+  const tr = D.pages.map(p => ({ x: W.time, y: W.continuation[p], name: p, type: 'scatter', mode: 'lines', connectgaps: false, line: { color: col[p], width: 1.5 }, hovertemplate: '%{y:.0%}' }));
+  const m = changeMarkers(W.time[0], W.time[W.time.length - 1]);
+  const bands = inc.map(x => ({ type: 'rect', xref: 'x', yref: 'paper', x0: x.start, x1: x.end, y0: 0, y1: 1, fillcolor: css('--critical') + '26', line: { width: 0 }, layer: 'below' }));
+  Plotly.react('c-week', tr, L({ shapes: [...bands, ...m.shapes], annotations: m.ann, xaxis: { type: 'date', gridcolor: css('--line') },
+    yaxis: { tickformat: '.0%', range: [0, 1.1], gridcolor: css('--line') }, margin: { l: 50, r: 12, t: 78, b: 34 }, legend: { orientation: 'h', y: 1.2, x: 0 } }), CFG);
+}
+
+function tables() {
+  const ST = { caused: chip('critical', 'Caused an incident'), recovered: chip('good', 'Ended an incident'), near: chip('warning', 'Before an incident'), ok: chip('good', 'No impact') };
+  document.getElementById('t-changes').innerHTML = '<tr><th>Time</th><th>Change</th><th>By</th><th>Result</th></tr>' +
+    D.changes.map(c => `<tr><td class="nw">${fmtT(c.time)}</td><td>${c.type === 'gtm' ? 'GTM v' : ''}<b>${esc(c.id)}</b> ${esc(c.title)}</td><td>${esc(c.author)}</td><td>${ST[c.status]}</td></tr>`).join('');
+  document.getElementById('t-errors').innerHTML = '<tr><th>Error</th><th class="r">Count</th><th>Pages</th><th>GTM versions</th></tr>' +
+    D.errors.slice(0, 8).map(e => `<tr><td><code>${esc(e.message)}</code><div class="muted" style="font-size:12px">${esc(e.source || '(inline script)')}</div></td><td class="r">${n0(e.count)}</td><td>${e.pages.map(p => `<span class="pill">${esc(p)}</span>`).join('')}</td><td>${e.versions.join(', ')}</td></tr>`).join('');
+}
+
+function drawAll() { renderIncidents(); drawWeek(); tables(); }
+const root = document.documentElement;
+document.getElementById('theme').onclick = () => { const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; root.dataset.theme = dark ? 'light' : 'dark'; drawAll(); };
+document.getElementById('foot').textContent = `Generated ${D.generated} by webincident · ${n0(D.unparsed)} lines could not be read.`;
+drawAll();
+window.__report = D;
+}
+</script>
+</body>
+</html>

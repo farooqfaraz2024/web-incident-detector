@@ -1,0 +1,13 @@
+<!--
+  GTM helper tag: tells the error beacon which container version is live.
+
+  In Google Tag Manager:
+    1. Variables > Configure > tick the built-in variable "Container Version".
+    2. Tags > New > Custom HTML, paste the script below.
+    3. Triggering: "Initialization - All Pages" (fires before every other tag).
+    4. Publish.
+  From then on every error beacon carries the live version number, e.g. v=187.
+-->
+<script>
+  window.__gtmVersion = "{{Container Version}}";
+</script>
